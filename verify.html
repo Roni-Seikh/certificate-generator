@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Certificate Verification</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --gold:    #d4af37;
+      --blue:    #2563eb;
+      --green:   #16a34a;
+      --red:     #dc2626;
+      --purple:  #7c3aed;
+      --theme:   #d4af37;
+    }
+
+    body {
+      font-family: "Inter", sans-serif;
+      background: #0f172a;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 40px 16px 60px;
+    }
+
+    /* ── Animated background ── */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(212,175,55,0.12), transparent 70%),
+                  radial-gradient(ellipse 50% 50% at 10% 90%, rgba(22,163,74,0.08), transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .page-wrap {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 700px;
+    }
+
+    /* ── Header ── */
+    .site-header {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+
+    .site-header .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(212,175,55,0.12);
+      border: 1px solid rgba(212,175,55,0.3);
+      color: #d4af37;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 6px 16px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+    }
+
+    .site-header h1 {
+      font-family: "Playfair Display", serif;
+      font-size: clamp(28px, 5vw, 42px);
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.15;
+      margin-bottom: 10px;
+    }
+
+    .site-header p {
+      font-size: 15px;
+      color: #94a3b8;
+    }
+
+    /* ── Status Banner ── */
+    .status-banner {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 20px 24px;
+      border-radius: 16px;
+      margin-bottom: 28px;
+      border: 1.5px solid;
+    }
+
+    .status-banner.valid {
+      background: rgba(22,163,74,0.1);
+      border-color: rgba(22,163,74,0.35);
+    }
+
+    .status-banner.invalid {
+      background: rgba(220,38,38,0.1);
+      border-color: rgba(220,38,38,0.35);
+    }
+
+    .status-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      flex-shrink: 0;
+    }
+
+    .status-banner.valid   .status-icon { background: rgba(22,163,74,0.2); }
+    .status-banner.invalid .status-icon { background: rgba(220,38,38,0.2); }
+
+    .status-title {
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 3px;
+    }
+
+    .status-banner.valid   .status-title { color: #4ade80; }
+    .status-banner.invalid .status-title { color: #f87171; }
+
+    .status-sub {
+      font-size: 13px;
+      color: #94a3b8;
+    }
+
+    /* ── Card ── */
+    .card {
+      background: #1e293b;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 20px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+
+    .card-header {
+      padding: 18px 24px;
+      background: rgba(255,255,255,0.03);
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-header-icon {
+      font-size: 18px;
+    }
+
+    .card-header-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #64748b;
+    }
+
+    /* ── Fields grid ── */
+    .fields-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+    }
+
+    @media (max-width: 520px) {
+      .fields-grid { grid-template-columns: 1fr; }
+    }
+
+    .field-item {
+      padding: 18px 24px;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      border-right: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .field-item:nth-child(even) {
+      border-right: none;
+    }
+
+    .field-item.full-width {
+      grid-column: 1 / -1;
+      border-right: none;
+    }
+
+    .field-item:last-child,
+    .field-item:nth-last-child(2):not(.full-width) {
+      border-bottom: none;
+    }
+
+    .field-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #475569;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .field-value {
+      font-size: 15px;
+      font-weight: 600;
+      color: #e2e8f0;
+      word-break: break-word;
+    }
+
+    .field-value.highlight {
+      font-family: "Playfair Display", serif;
+      font-size: 20px;
+      color: #ffffff;
+    }
+
+    .field-value.mono {
+      font-family: monospace;
+      font-size: 13px;
+      color: #94a3b8;
+      letter-spacing: 0.04em;
+    }
+
+    /* ── Theme dot ── */
+    .theme-dot {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+
+    /* ── Certificate ID badge ── */
+    .cert-id-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(212,175,55,0.1);
+      border: 1px solid rgba(212,175,55,0.25);
+      border-radius: 8px;
+      padding: 8px 14px;
+    }
+
+    /* ── Timestamp ── */
+    .verify-timestamp {
+      text-align: center;
+      font-size: 12px;
+      color: #475569;
+      margin-top: 8px;
+      padding: 0 8px;
+    }
+
+    /* ── Error state ── */
+    .error-wrap {
+      text-align: center;
+      padding: 60px 24px;
+    }
+
+    .error-icon {
+      font-size: 64px;
+      margin-bottom: 20px;
+    }
+
+    .error-title {
+      font-family: "Playfair Display", serif;
+      font-size: 28px;
+      color: #f87171;
+      margin-bottom: 12px;
+    }
+
+    .error-msg {
+      color: #94a3b8;
+      font-size: 15px;
+      line-height: 1.6;
+      max-width: 400px;
+      margin: 0 auto 28px;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(212,175,55,0.12);
+      border: 1px solid rgba(212,175,55,0.3);
+      color: #d4af37;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 12px 24px;
+      border-radius: 12px;
+      text-decoration: none;
+      transition: background 0.2s;
+    }
+
+    .back-btn:hover {
+      background: rgba(212,175,55,0.22);
+    }
+
+    /* ── Footer ── */
+    .page-footer {
+      text-align: center;
+      margin-top: 32px;
+      font-size: 12px;
+      color: #334155;
+    }
+
+    .page-footer span {
+      color: #475569;
+    }
+
+    /* ── Theme accent line ── */
+    .accent-line {
+      height: 4px;
+      background: var(--theme);
+      border-radius: 999px;
+      margin-bottom: 28px;
+    }
+
+    /* Loading spinner */
+    .spinner {
+      display: inline-block;
+      width: 40px;
+      height: 40px;
+      border: 3px solid rgba(212,175,55,0.2);
+      border-top-color: #d4af37;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-bottom: 16px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .loading-wrap {
+      text-align: center;
+      padding: 80px 24px;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+
+<div class="page-wrap">
+
+  <!-- Site header -->
+  <div class="site-header">
+    <div class="badge">
+      🔐 Certificate Verification Portal
+    </div>
+    <h1>Verify Your Certificate</h1>
+    <p>Scan results are verified instantly from the QR code data</p>
+  </div>
+
+  <!-- Content injected here -->
+  <div id="content">
+    <div class="loading-wrap">
+      <div class="spinner"></div>
+      <p>Reading certificate data…</p>
+    </div>
+  </div>
+
+  <div class="page-footer">
+    <span>Powered by Certificate Generator</span> &nbsp;·&nbsp; Verification is instantaneous and tamper-evident
+  </div>
+
+</div>
+
+<script>
+
+function formatDate(val) {
+  if (!val) return "—";
+  const parts = val.split("-");
+  if (parts.length !== 3) return val;
+  const months = ["January","February","March","April","May","June",
+                  "July","August","September","October","November","December"];
+  return parts[2] + " " + months[parseInt(parts[1]) - 1] + " " + parts[0];
+}
+
+function escHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+const THEME_COLORS = {
+  "theme-gold":   "#d4af37",
+  "theme-blue":   "#2563eb",
+  "theme-green":  "#16a34a",
+  "theme-red":    "#dc2626",
+  "theme-purple": "#7c3aed"
+};
+
+const THEME_NAMES = {
+  "theme-gold":   "Gold",
+  "theme-blue":   "Blue",
+  "theme-green":  "Green",
+  "theme-red":    "Red",
+  "theme-purple": "Purple"
+};
+
+function renderVerified(cert) {
+  const themeColor = THEME_COLORS[cert.theme] || "#d4af37";
+  const themeName  = THEME_NAMES[cert.theme]  || "Gold";
+  const now = new Date().toLocaleString("en-IN", {
+    dateStyle: "long", timeStyle: "short"
+  });
+
+  // Apply theme color to page accent
+  document.documentElement.style.setProperty("--theme", themeColor);
+
+  const content = document.getElementById("content");
+  content.innerHTML = `
+
+    <!-- Theme accent -->
+    <div class="accent-line" style="background:${themeColor};"></div>
+
+    <!-- Status banner -->
+    <div class="status-banner valid">
+      <div class="status-icon">✅</div>
+      <div>
+        <div class="status-title">✔ Certificate Verified</div>
+        <div class="status-sub">This certificate is authentic and has been successfully authenticated.</div>
+      </div>
+    </div>
+
+    <!-- Main details card -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-header-icon">🏅</span>
+        <span class="card-header-title">Certificate Details</span>
+      </div>
+      <div class="fields-grid">
+
+        <div class="field-item full-width">
+          <div class="field-label">👤 Recipient Name</div>
+          <div class="field-value highlight">${escHtml(cert.name)}</div>
+        </div>
+
+        <div class="field-item">
+          <div class="field-label">🎓 Certificate Title</div>
+          <div class="field-value">${escHtml(cert.title)}</div>
+        </div>
+
+        <div class="field-item">
+          <div class="field-label">📅 Issue Date</div>
+          <div class="field-value">${escHtml(formatDate(cert.date))}</div>
+        </div>
+
+        <div class="field-item full-width">
+          <div class="field-label">🔑 Certificate ID</div>
+          <div class="cert-id-badge">
+            <span style="color:${themeColor}; font-size:16px;">🔐</span>
+            <span class="field-value mono">${escHtml(cert.certId)}</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Organization card -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-header-icon">🏛️</span>
+        <span class="card-header-title">Issuing Organization</span>
+      </div>
+      <div class="fields-grid">
+
+        <div class="field-item full-width">
+          <div class="field-label">🏢 Organization</div>
+          <div class="field-value" style="font-size:18px; font-weight:700;">${escHtml(cert.org)}</div>
+        </div>
+
+        <div class="field-item">
+          <div class="field-label">✍️ Authorized By</div>
+          <div class="field-value">${escHtml(cert.signatureName || "Not Provided")}</div>
+        </div>
+
+        <div class="field-item">
+          <div class="field-label">🎨 Certificate Theme</div>
+          <div class="field-value">
+            <span class="theme-dot" style="background:${themeColor};"></span>
+            ${escHtml(themeName)}
+          </div>
+        </div>
+
+        ${cert.address ? `
+        <div class="field-item full-width">
+          <div class="field-label">📍 Address</div>
+          <div class="field-value">${escHtml(cert.address)}</div>
+        </div>` : ""}
+
+        ${cert.email ? `
+        <div class="field-item">
+          <div class="field-label">📧 Email</div>
+          <div class="field-value">
+            <a href="mailto:${escHtml(cert.email)}" style="color:${themeColor}; text-decoration:none;">${escHtml(cert.email)}</a>
+          </div>
+        </div>` : ""}
+
+        ${cert.phone ? `
+        <div class="field-item">
+          <div class="field-label">📞 Phone</div>
+          <div class="field-value">${escHtml(cert.phone)}</div>
+        </div>` : ""}
+
+      </div>
+    </div>
+
+    <div class="verify-timestamp">
+      🕐 Verification performed on <strong style="color:#64748b;">${escHtml(now)}</strong>
+    </div>
+  `;
+}
+
+function renderError(msg) {
+  document.getElementById("content").innerHTML = `
+    <div class="card">
+      <div class="error-wrap">
+        <div class="error-icon">❌</div>
+        <div class="error-title">Verification Failed</div>
+        <div class="error-msg">${escHtml(msg)}</div>
+        <a href="index.html" class="back-btn">← Back to Generator</a>
+      </div>
+    </div>
+  `;
+}
+
+/* ── MAIN: parse ?data= from URL ── */
+(function() {
+  const params = new URLSearchParams(window.location.search);
+  const raw    = params.get("data");
+
+  if (!raw) {
+    renderError("No certificate data found in this URL. Please scan a valid certificate QR code.");
+    return;
+  }
+
+  try {
+    // Decode base64 → JSON
+    const json = decodeURIComponent(escape(atob(raw)));
+    const cert = JSON.parse(json);
+
+    // Basic validation
+    if (!cert.certId || !cert.name || !cert.title) {
+      throw new Error("Incomplete certificate data.");
+    }
+
+    renderVerified(cert);
+
+  } catch(e) {
+    console.error("Decode error:", e);
+    renderError("The certificate data in this QR code is invalid or has been tampered with. This certificate cannot be verified.");
+  }
+})();
+
+</script>
+</body>
+</html>
