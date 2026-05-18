@@ -494,28 +494,34 @@ function escHtml(str) {
 }
 
 /* ── BUILD VERIFY URL ──
-   Points to verify.html with all cert data as base64-encoded JSON.
-   If user set a custom base URL, use that; otherwise use same-origin verify.html */
+   Uses ultra-short keys to minimise URL length so the QR code
+   stays low-density and scans reliably on any phone camera.
+   Key map (single/double letter):
+     n = name, t = title, o = org, a = address,
+     e = email, p = phone, s = signatureName,
+     d = date (YYYY-MM-DD), i = certId, c = theme  */
 function buildVerifyURL(certData) {
   const baseURL = document.getElementById("verifyBaseURL").value.trim()
     || (window.location.href.replace(/\/[^\/]*$/, "") + "/verify.html");
 
   const payload = {
-    name:          certData.name,
-    title:         certData.title,
-    org:           certData.org,
-    address:       certData.address,
-    email:         certData.email,
-    phone:         certData.phone,
-    signatureName: certData.signatureName,
-    date:          certData.date,
-    certId:        certData.certId,
-    theme:         certData.theme
+    n: certData.name          || "",
+    t: certData.title         || "",
+    o: certData.org           || "",
+    a: certData.address       || "",
+    e: certData.email         || "",
+    p: certData.phone         || "",
+    s: certData.signatureName || "",
+    d: certData.date          || "",
+    i: certData.certId        || "",
+    c: certData.theme         || "theme-gold"
   };
 
-  // Use base64 encoding to keep URL clean and avoid special-character issues
-  const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
-  return baseURL + "?data=" + encoded;
+  // Compact JSON → base64url (no padding) keeps the URL as short as possible
+  const json    = JSON.stringify(payload);
+  const b64     = btoa(unescape(encodeURIComponent(json)))
+                    .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return baseURL + "?d=" + b64;
 }
 
 /* ── GENERATE CERTIFICATE ── */

@@ -532,10 +532,13 @@ function renderError(msg) {
   `;
 }
 
-/* ── MAIN: parse ?data= from URL ── */
+/* ── MAIN: parse ?d= from URL ──
+   Decodes the compact base64url payload and expands short keys
+   back to full field names before rendering.                   */
 (function() {
   const params = new URLSearchParams(window.location.search);
-  const raw    = params.get("data");
+  /* support both ?d= (new compact) and ?data= (legacy) */
+  const raw = params.get("d") || params.get("data");
 
   if (!raw) {
     renderError("No certificate data found in this URL. Please scan a valid certificate QR code.");
@@ -543,11 +546,28 @@ function renderError(msg) {
   }
 
   try {
-    // Decode base64 → JSON
-    const json = decodeURIComponent(escape(atob(raw)));
-    const cert = JSON.parse(json);
+    /* Restore base64url padding and standard chars before decoding */
+    const b64std = raw.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = b64std + "==".slice(0, (4 - b64std.length % 4) % 4);
+    const json   = decodeURIComponent(escape(atob(padded)));
+    const p      = JSON.parse(json);
 
-    // Basic validation
+    /* Expand short keys → full cert object.
+       Handles both new compact format (single-letter keys)
+       and old format (full key names) for backward compatibility. */
+    const cert = {
+      name:          p.n || p.name          || "",
+      title:         p.t || p.title         || "",
+      org:           p.o || p.org           || "",
+      address:       p.a || p.address       || "",
+      email:         p.e || p.email         || "",
+      phone:         p.p || p.phone         || "",
+      signatureName: p.s || p.signatureName || "",
+      date:          p.d || p.date          || "",
+      certId:        p.i || p.certId        || "",
+      theme:         p.c || p.theme         || "theme-gold"
+    };
+
     if (!cert.certId || !cert.name || !cert.title) {
       throw new Error("Incomplete certificate data.");
     }
