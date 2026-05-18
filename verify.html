@@ -533,11 +533,11 @@ function renderError(msg) {
 }
 
 /* ── MAIN: parse ?d= from URL ──
-   Decodes the compact base64url payload and expands short keys
-   back to full field names before rendering.                   */
+   URLSearchParams.get() already percent-decodes the value,
+   so `raw` is a plain base64 string — just atob() it directly. */
 (function() {
   const params = new URLSearchParams(window.location.search);
-  /* support both ?d= (new compact) and ?data= (legacy) */
+  /* support both ?d= (current) and ?data= (legacy) */
   const raw = params.get("d") || params.get("data");
 
   if (!raw) {
@@ -546,15 +546,14 @@ function renderError(msg) {
   }
 
   try {
-    /* Restore base64url padding and standard chars before decoding */
-    const b64std = raw.replace(/-/g, "+").replace(/_/g, "/");
-    const padded = b64std + "==".slice(0, (4 - b64std.length % 4) % 4);
-    const json   = decodeURIComponent(escape(atob(padded)));
-    const p      = JSON.parse(json);
+    /* atob() decodes standard base64.
+       decodeURIComponent(escape(...)) handles non-ASCII (e.g. Hindi, Bengali names). */
+    const json = decodeURIComponent(escape(atob(raw)));
+    const p    = JSON.parse(json);
 
     /* Expand short keys → full cert object.
-       Handles both new compact format (single-letter keys)
-       and old format (full key names) for backward compatibility. */
+       Handles both compact format (single-letter keys)
+       and legacy format (full key names). */
     const cert = {
       name:          p.n || p.name          || "",
       title:         p.t || p.title         || "",

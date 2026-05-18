@@ -517,11 +517,14 @@ function buildVerifyURL(certData) {
     c: certData.theme         || "theme-gold"
   };
 
-  // Compact JSON → base64url (no padding) keeps the URL as short as possible
+  // Encode to base64, then percent-encode it so the URL is 100% safe.
+  // Using encodeURIComponent on the final base64 string is the most
+  // reliable approach — no risk of stray commas, pluses, or slashes
+  // being misread by QR scanners or browsers.
   const json    = JSON.stringify(payload);
-  const b64     = btoa(unescape(encodeURIComponent(json)))
-                    .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  return baseURL + "?d=" + b64;
+  const b64     = btoa(unescape(encodeURIComponent(json)));
+  const safe    = encodeURIComponent(b64);
+  return baseURL + "?d=" + safe;
 }
 
 /* ── GENERATE CERTIFICATE ── */
